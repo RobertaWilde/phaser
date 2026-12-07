@@ -83,6 +83,8 @@ var Phaser = {
         XHRLoader: require('./loader/XHRLoader'),
         XHRSettings: require('./loader/XHRSettings')
     },
+    Localization: require('./localization'),
+    LocalizationManager: require('./localization/LocalizationManager'),
     Math: {
         Between: require('./math/Between'),
         DegToRad: require('./math/DegToRad'),

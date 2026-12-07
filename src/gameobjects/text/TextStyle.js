@@ -356,6 +356,26 @@ var TextStyle = new Class({
          */
         this._font;
 
+        /**
+         * The localization manager associated with this Text object, if any.
+         *
+         * @name Phaser.GameObjects.TextStyle#localization
+         * @type {?Phaser.Localization.LocalizationManager}
+         * @default null
+         * @since 4.4.0
+         */
+        this.localization = null;
+
+        /**
+         * The language associated with this Text object, if any.
+         *
+         * @name Phaser.GameObjects.TextStyle#language
+         * @type {?string}
+         * @default null
+         * @since 4.4.0
+         */
+        this.language = null;
+
         //  Set to defaults + user style
         this.setStyle(style, false, true);
     },
@@ -424,6 +444,9 @@ var TextStyle = new Class({
         }
 
         var metrics = GetValue(style, 'metrics', false);
+
+        this.localization = GetValue(style, 'localization', this.localization);
+        this.language = GetValue(style, 'language', this.language);
 
         //  Provide optional TextMetrics in the style object to avoid the canvas look-up / scanning
         //  Doing this is reset if you then change the font of this TextStyle after creation

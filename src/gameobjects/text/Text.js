@@ -189,6 +189,62 @@ var Text = new Class({
         this._text = undefined;
 
         /**
+         * The localization manager used by this Text object, if any.
+         *
+         * @name Phaser.GameObjects.Text#localizationManager
+         * @type {?Phaser.Localization.LocalizationManager}
+         * @since 4.4.0
+         */
+        this.localizationManager = (style && style.localization) || (this.style && this.style.localization) || null;
+
+        /**
+         * The translation key currently bound to this Text object.
+         *
+         * @name Phaser.GameObjects.Text#localizationKey
+         * @type {?string}
+         * @since 4.4.0
+         */
+        this.localizationKey = null;
+
+        /**
+         * The placeholder values for the currently bound translation key.
+         *
+         * @name Phaser.GameObjects.Text#localizationParams
+         * @type {?object}
+         * @since 4.4.0
+         */
+        this.localizationParams = null;
+
+        /**
+         * The language currently used by this Text object.
+         *
+         * @name Phaser.GameObjects.Text#localizationLanguage
+         * @type {?string}
+         * @since 4.4.0
+         */
+        this.localizationLanguage = (style && style.language) || (this.style && this.style.language) || null;
+
+        /**
+         * The most recent localization result.
+         *
+         * @name Phaser.GameObjects.Text#localizationResult
+         * @type {?object}
+         * @since 4.4.0
+         */
+        this.localizationResult = null;
+
+        /**
+         * Whether the Text object should switch its canvas direction automatically
+         * when a localized string resolves to RTL text.
+         *
+         * @name Phaser.GameObjects.Text#autoRTL
+         * @type {boolean}
+         * @default true
+         * @since 4.4.0
+         */
+        this.autoRTL = true;
+
+        /**
          * Specify a padding value which is added to the line width and height when calculating the Text size.
          * Allows you to add extra spacing if the browser is unable to accurately determine the true font dimensions.
          *
@@ -293,7 +349,23 @@ var Text = new Class({
 
         this.initRTL();
 
-        this.setText(text);
+        var localized = (text && typeof text === 'object' && !Array.isArray(text) && (text.key !== undefined || text.textKey !== undefined)) ? text : null;
+
+        if (localized)
+        {
+            this.localizationManager = localized.localization || localized.manager || localized.localizationManager || this.localizationManager;
+            this.localizationLanguage = localized.language || localized.locale || this.localizationLanguage;
+            this.setTextKey(
+                localized.key !== undefined ? localized.key : localized.textKey,
+                localized.params || localized.values,
+                this.localizationLanguage,
+                this.localizationManager
+            );
+        }
+        else
+        {
+            this.setText(text);
+        }
 
         if (style && style.padding)
         {
@@ -638,6 +710,26 @@ var Text = new Class({
      */
     setText: function (value)
     {
+        this.localizationKey = null;
+        this.localizationParams = null;
+        this.localizationResult = null;
+
+        return this._setTextValue(value);
+    },
+
+    /**
+     * Internal text value setter, used by both plain and localized text updates.
+     *
+     * @method Phaser.GameObjects.Text#_setTextValue
+     * @private
+     * @since 4.4.0
+     *
+     * @param {(string|string[])} value - The string, or array of strings, to be set as the content.
+     *
+     * @return {this} This Text object.
+     */
+    _setTextValue: function (value)
+    {
         if (!value && value !== 0)
         {
             value = '';
@@ -653,6 +745,142 @@ var Text = new Class({
             this._text = value.toString();
 
             this.updateText();
+        }
+
+        return this;
+    },
+
+    /**
+     * Sets a localization manager for this Text object.
+     *
+     * If a key is already bound, the text is resolved again through the new manager
+     * before it is rendered.
+     *
+     * @method Phaser.GameObjects.Text#setLocalizationManager
+     * @since 4.4.0
+     *
+     * @param {Phaser.Localization.LocalizationManager} manager - The localization manager.
+     *
+     * @return {this} This Text object.
+     */
+    setLocalizationManager: function (manager)
+    {
+        this.localizationManager = manager || null;
+
+        if (this.localizationManager && this.localizationKey !== null)
+        {
+            return this.refreshLocalization();
+        }
+
+        return this;
+    },
+
+    /**
+     * Binds a translation key to this Text object and resolves it before rendering.
+     *
+     * The manager can also be supplied as the first argument. If no manager is given,
+     * the Text object's `localizationManager`, `style.localization`, or `scene.localization`
+     * is used.
+     *
+     * @method Phaser.GameObjects.Text#setTextKey
+     * @since 4.4.0
+     *
+     * @param {(string|Phaser.Localization.LocalizationManager)} key - The translation key, or the manager.
+     * @param {(object|array)} [params] - The placeholder values.
+     * @param {string} [language] - The language to resolve in.
+     * @param {Phaser.Localization.LocalizationManager} [manager] - The localization manager.
+     *
+     * @return {this} This Text object.
+     */
+    setTextKey: function (key, params, language, manager)
+    {
+        if (key && typeof key === 'object' && typeof key.resolve === 'function')
+        {
+            var managerArg = key;
+            var languageArg = manager;
+
+            manager = key;
+            key = params;
+            params = language;
+            language = languageArg;
+            manager = managerArg;
+        }
+
+        manager = manager || this.localizationManager || (this.style && this.style.localization) || (this.scene && this.scene.localization);
+
+        this.localizationKey = (key === undefined || key === null) ? null : String(key);
+        this.localizationParams = params || null;
+        this.localizationLanguage = language || this.localizationLanguage;
+        this.localizationManager = manager || null;
+
+        if (!this.localizationManager || typeof this.localizationManager.resolve !== 'function')
+        {
+            this.localizationResult = null;
+            return this._setTextValue(this.localizationKey || '');
+        }
+
+        return this.refreshLocalization();
+    },
+
+    /**
+     * Re-resolves the currently bound translation key and updates the rendered text.
+     *
+     * @method Phaser.GameObjects.Text#refreshLocalization
+     * @since 4.4.0
+     *
+     * @return {this} This Text object.
+     */
+    refreshLocalization: function ()
+    {
+        if (this.localizationKey === null || !this.localizationManager)
+        {
+            return this;
+        }
+
+        var result = this.localizationManager.resolve(
+            this.localizationKey,
+            this.localizationParams,
+            this.localizationLanguage || this.localizationManager.language
+        );
+
+        this.localizationResult = result;
+        this.localizationLanguage = result.language;
+
+        var rtl = result.direction === 'rtl';
+        var directionChanged = this.style.rtl !== rtl;
+
+        if (this.autoRTL)
+        {
+            this.setRTL(rtl);
+        }
+
+        this._setTextValue(result.text);
+
+        if (directionChanged && this._text === result.text)
+        {
+            this.updateText();
+        }
+
+        return this;
+    },
+
+    /**
+     * Changes the language used by the currently bound translation key.
+     *
+     * @method Phaser.GameObjects.Text#setLanguage
+     * @since 4.4.0
+     *
+     * @param {string} language - The new language.
+     *
+     * @return {this} This Text object.
+     */
+    setLanguage: function (language)
+    {
+        this.localizationLanguage = language;
+
+        if (this.localizationKey !== null)
+        {
+            return this.refreshLocalization();
         }
 
         return this;

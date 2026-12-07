@@ -41,6 +41,8 @@ var Phaser = {
     Geom: require('./geom'),
     Input: require('./input'),
     Loader: require('./loader'),
+    Localization: require('./localization'),
+    LocalizationManager: require('./localization/LocalizationManager'),
     Math: require('./math'),
     Physics: require('./physics'),
     Plugins: require('./plugins'),

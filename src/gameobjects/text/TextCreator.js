@@ -85,6 +85,24 @@ GameObjectCreator.register('text', function (config, addToScene)
     text.autoRound = GetAdvancedValue(config, 'autoRound', true);
     text.resolution = GetAdvancedValue(config, 'resolution', 1);
 
+    var localization = GetAdvancedValue(config, 'localization', null);
+    var textKey = GetAdvancedValue(config, 'textKey', null);
+
+    if (localization)
+    {
+        text.setLocalizationManager(localization);
+    }
+
+    if (textKey !== null)
+    {
+        text.setTextKey(
+            textKey,
+            GetAdvancedValue(config, 'params', null),
+            GetAdvancedValue(config, 'language', null),
+            localization
+        );
+    }
+
     return text;
 });
 

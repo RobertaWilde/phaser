@@ -26,6 +26,8 @@ export const GameObjects = require('./gameobjects');
 export const Geom = require('./geom');
 export const Input = require('./input');
 export const Loader = require('./loader');
+export const Localization = require('./localization');
+export const LocalizationManager = require('./localization/LocalizationManager');
 export const Math = require('./math');
 export const Physics = require('./physics');
 export const Plugins = require('./plugins');
@@ -65,7 +67,7 @@ export const DOWN = CONST.DOWN;
 
 export default {
     Actions, Animations, BlendModes, Cache, Cameras, Core, Class, Curves, Data,
-    Display, DOM, Events, Filters, Game, GameObjects, Geom, Input, Loader,
+    Display, DOM, Events, Filters, Game, GameObjects, Geom, Input, Loader, Localization, LocalizationManager,
     Math, Physics, Plugins, Renderer, Scale, ScaleModes, Scene, Scenes,
     Structs, Sound, Textures, Tilemaps, Time, TintModes, Tweens, Utils,
     VERSION, LOG_VERSION, AUTO, CANVAS, WEBGL, HEADLESS, FOREVER, NONE, LEFT, RIGHT, UP, DOWN

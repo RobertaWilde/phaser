@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid72152",
+  "B": "/home/dev/feedback/uid72152",
+  "sha": "0da97707dbfb6636543069b7e664e8cfc4fde6b1",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "phaserjs",
+    "repo": "phaser",
+    "sha": "0da97707dbfb6636543069b7e664e8cfc4fde6b1"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "phaser",
+    "cloneUrl": "https://github.com/RobertaWilde/phaser.git"
+  },
+  "at": "2026-12-07T17:57:00.146Z"
+}
